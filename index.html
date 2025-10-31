@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>The Governor's Dilemma — Bank of Thailand Dashboard (IGCSE Thailand)</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#0f172a; --card:#0b1325; --border:#1f2a44; --muted:#94a3b8; --text:#e5e7eb;
+    --gdp:#22c55e; --inf:#f59e0b; --unemp:#38bdf8; --ext:#a78bfa; --baht:#34d399;
+    --bad:#ef4444; --ok:#22c55e; --btn:#2563eb; --btn2:#0891b2; --shock:#f43f5e;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,#091027,#0b1020);
+    color:var(--text);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:20px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  h1{font-size:clamp(20px,3.2vw,32px);margin:0}
+  .pill{border:1px solid var(--border);border-radius:999px;padding:6px 10px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .grid{display:grid;gap:14px}
+  .two{grid-template-columns:repeat(2,1fr)}
+  .five{grid-template-columns:repeat(5,1fr)}
+  .card{
+    background:linear-gradient(180deg,var(--panel),#0a1224);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:14px;
+    box-shadow:0 10px 28px rgba(0,0,0,.35)
+  }
+  .title{font-weight:700;font-size:18px;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0;font-size:14px;line-height:1.4}
+  .row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .controls{display:flex;gap:10px;flex-wrap:wrap}
+  button{cursor:pointer;border:none;border-radius:12px;padding:10px 14px;font-weight:700}
+  .primary{background:var(--btn);color:white}
+  .secondary{background:var(--btn2);color:white}
+  .ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .small{font-size:12px;color:var(--muted)}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+  .hidden{display:none!important}
+
+  /* Dashboard meters */
+  .meter{display:flex;flex-direction:column;gap:6px;min-width:150px}
+  .bar{height:10px;width:100%;background:#0b1224;border:1px solid var(--border);border-radius:999px;overflow:hidden}
+  .fill{height:100%;width:0}
+  .legend{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);position:relative}
+
+  /* Confidence dial */
+  .dial{
+    position:relative;width:140px;height:140px;border-radius:50%;
+    background:conic-gradient(var(--baht) 50%, #111827 0);
+    display:grid;place-items:center;border:1px solid var(--border)
+  }
+  .dial span{font-weight:800;font-size:28px;color:var(--text)}
+  .dial .cap{
+    position:absolute;inset:10px;border-radius:50%;
+    background:#0a1224;display:grid;place-items:center;
+    border:1px solid var(--border);position:relative
+  }
+
+  /* Scenario options */
+  .option{
+    display:flex;flex-direction:column;gap:6px;align-items:flex-start;justify-content:center;
+    border:1px solid var(--border);border-radius:14px;background:#0b1224;
+    padding:12px;text-align:left;color:var(--text);font-size:14px;line-height:1.4;
+    transition: transform 0.1s ease, opacity 0.2s ease;
+  }
+  .option:hover{transform:translateY(-1px)}
+  .option:disabled{opacity:0.5;cursor:not-allowed}
+  .opt-tag{font-size:12px;color:#cbd5e1}
+
+  .feedback{
+    border-left:4px solid var(--baht);
+    padding:10px 12px;background:#071225;border-radius:8px;color:var(--text);font-size:14px;line-height:1.4
+  }
+  .fb-section-title{
+    font-size:10px;text-transform:uppercase;color:var(--muted);
+    letter-spacing:0.5px;font-weight:700;margin-top:8px
+  }
+
+  /* Delta indicator */
+  .delta-indicator{
+    position:absolute;right:-30px;top:0;font-size:12px;font-weight:700;
+    padding:1px 4px;border-radius:4px;opacity:0;
+    animation:flash-up 1.5s ease-out;
+  }
+  .delta-indicator.good{color:var(--ok);background:rgba(34,197,94,.1)}
+  .delta-indicator.bad{color:var(--bad);background:rgba(239,68,68,.1)}
+  .cap .delta-indicator{right:50%;transform:translateX(50%);top:-15px;font-size:14px}
+
+  @keyframes flash-up {
+    0%,100%{opacity:0;transform:translateY(0)}
+    10%{opacity:1;transform:translateY(-5px)}
+    90%{opacity:1;transform:translateY(-5px)}
+  }
+
+  /* Summary spark charts */
+  .summary-charts{display:grid;gap:12px;grid-template-columns:1fr;margin-top:10px}
+  .sparkline-wrap{
+    border:1px solid var(--border);border-radius:8px;
+    padding:8px 12px;background:#0b1224
+  }
+  .sparkline-wrap .title{font-size:14px;margin:0;color:var(--muted)}
+  .sparkline-wrap .value{font-size:16px;font-weight:700;color:var(--text)}
+  .sparkline-svg{width:100%;height:40px;stroke-linecap:round;stroke-linejoin:round}
+
+  /* --- NEW: Style for outcome list --- */
+  .outcome-item {
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    list-style-type: decimal;
+  }
+  .outcome-item ul {
+    margin: 4px 0 2px 20px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  /* --- End new style --- */
+
+
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal.show{display:flex}
+  .modal-card{
+    max-width:700px;width:100%;background:#0d1427;border:1px solid #334155;
+    border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.5);
+    padding:16px;color:var(--text);line-height:1.4
+  }
+  #shockModal .modal-card{border-top:4px solid var(--shock)}
+  #shockModal .title{color:var(--shock)}
+  .shock-deltas{
+    margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:14px
+  }
+  .shock-deltas span{margin-right:12px;font-weight:700}
+
+  @media(max-width:760px){
+    .five{grid-template-columns:1fr 1fr}
+    header{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>The Governor's Dilemma <span class="small">— Monetary Policy Simulator (IGCSE)</span></h1>
+    <div class="pill">
+      <span>Welcome, <span class="mono">ผู้ว่าการธนาคารแห่งประเทศไทย</span>.</span>
+      <span>Tools: Interest Rate • Money Supply • Exchange Rate</span>
+      <span>Goal: growth ↑, jobs ↑, inflation stable, external balance healthy.</span>
+    </div>
+  </header>
+
+  <section id="landing" class="card">
+    <p class="title">Central Bank Briefing</p>
+    <p class="sub">
+      You are the Governor of the Bank of Thailand. You must set monetary policy to guide the Thai economy.
+      Monetary policy = using <b>interest rates</b>, <b>money supply</b> and sometimes the <b>exchange rate</b>
+      to influence total demand (C+I+G+(X−M)) and meet macro aims like stable prices, growth and employment. 
+    </p>
+    <div class="row" style="margin-top:10px">
+      <label class="pill" style="gap:8px"> Player name:
+        <input id="playerName" placeholder="e.g., Sirin" style="all:unset;background:#0b1224;border:1px solid var(--border);border-radius:8px;padding:6px 10px;min-width:160px;color:var(--text)"/>
+      </label>
+      <label class="pill" style="gap:8px"> Class code:
+        <input id="classCode" placeholder="e.g., 9ECO" style="all:unset;background:#0b1224;border:1px solid var(--border);border-radius:8px;padding:6px 10px;min-width:100px;color:var(--text)"/>
+      </label>
+      <label class="pill" style="gap:8px"> Randomise order <input type="checkbox" id="random" checked/></label>
+      <label class="pill" style="gap:8px"> Auto-download CSV <input type="checkbox" id="autoCSV" checked/></label>
+    </div>
+    <div class="controls" style="margin-top:12px">
+      <button class="primary" id="btnStart">Start Simulation</button>
+      <button class="secondary hidden" id="btnResume">Resume Last Game</button>
+      <button class="ghost" id="btnHow">How it works</button>
+    </div>
+    <div class="small" style="margin-top:6px">
+      Tip: Expansionary monetary policy = cut interest rates / increase money supply to boost demand in recession.
+      Contractionary monetary policy = raise rates / tighten money supply to bring down high inflation. 
+    </div>
+  </section>
+
+  <section id="dash" class="card hidden">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div class="grid five" style="flex:1">
+        <div class="meter">
+          <div class="legend" title="Real GDP Growth (%). Higher growth means more output and jobs, but too fast can cause inflation.">
+            <span>GDP Growth</span><span id="gdpVal">2.0%</span>
+          </div>
+          <div class="bar"><div id="gdpFill" class="fill" style="background:var(--gdp)"></div></div>
+        </div>
+        <div class="meter">
+          <div class="legend" title="Inflation (%). The rate at which average prices rise. Low and stable (around 2%) is ideal.">
+            <span>Inflation</span><span id="infVal">2.0%</span>
+          </div>
+          <div class="bar"><div id="infFill" class="fill" style="background:var(--inf)"></div></div>
+        </div>
+        <div class="meter">
+          <div class="legend" title="Unemployment (%). Lower means more people have jobs.">
+            <span>Unemployment</span><span id="unVal">3.0%</span>
+          </div>
+          <div class="bar"><div id="unFill" class="fill" style="background:var(--unemp)"></div></div>
+        </div>
+        <div class="meter">
+          <div class="legend" title="External Balance (% of GDP). Positive means strong exports / healthier balance of payments.">
+            <span>External Balance</span><span id="extVal">0.0% GDP</span>
+          </div>
+          <div class="bar"><div id="extFill" class="fill" style="background:var(--ext)"></div></div>
+        </div>
+        <div class="meter">
+          <div class="legend" title="Baht Stability / Credibility (0-100). Higher = markets trust you, the baht stays stable.">
+            <span>Baht Stability</span><span id="bahtVal">50</span>
+          </div>
+          <div class="bar"><div id="bahtFill" class="fill" style="background:var(--baht)"></div></div>
+        </div>
+      </div>
+
+      <div style="display:grid;place-items:center;">
+        <div id="dial" class="dial" aria-label="Confidence in Governor">
+          <div class="cap"><span id="approvalNum">50</span></div>
+        </div>
+        <div class="small">Confidence in Governor</div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <div class="pill">Round <b id="round">1</b>/<span id="total">10</span> • Score <b id="score">0</b> • Streak <b id="streak">0</b></div>
+      <div class="bar" style="flex:1;max-width:420px;height:10px;background:#0b1224;border:1px solid var(--border);border-radius:999px;overflow:hidden">
+        <div class="fill" id="prog" style="background:linear-gradient(90deg,#22c55e,#38bdf8);width:0"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="scene" class="card hidden">
+    <h2 id="scTitle" class="title"></h2>
+    <p id="scBrief" class="sub"></p>
+    <p id="scGoal" class="sub" style="margin-top:6px"></p>
+
+    <div id="options" class="grid two" style="margin-top:10px"></div>
+
+    <div id="fb" class="feedback hidden" style="margin-top:10px"></div>
+    <div class="controls" style="margin-top:10px">
+      <button class="ghost" id="btnReveal">Reveal & Explain</button>
+      <button class="primary hidden" id="btnConfirm">Confirm This Policy</button>
+      <button class="ghost hidden" id="btnRethink">Re-think</button>
+      <button class="primary hidden" id="btnNext">Next ▶</button>
+    </div>
+  </section>
+
+  <section id="summary" class="card hidden">
+    <p class="title">Game Over: Your Final Report</p>
+    <p class="sub" id="finalLine"></p>
+    <div class="grid two" style="margin-top:10px">
+      <div class="card">
+        <p class="title">Your Stats</p>
+        <ul>
+          <li>Score: <b id="sumScore">0</b></li>
+          <li>Accuracy (correct choices): <b id="sumAcc">0%</b></li>
+          <li>Best streak: <b id="sumStreak">0</b></li>
+          <li>Credibility (final): <b id="sumApproval">0</b></li>
+        </ul>
+        <div class="controls"><button class="primary" id="btnReplay">Play Again</button>
+          <button class="ghost" id="btnCSV">Download results (.csv)</button></div>
+      </div>
+      <div class="card">
+        <p class="title">Your 10-Round Journey</p>
+        <div class="summary-charts" id="summaryCharts"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <p class="title">Round-by-Round Outcome</p>
+      <ol id="outcomeList" class="sub" style="max-height:300px;overflow-y:auto;padding-left:20px;font-size:14px;line-height:1.4"></ol>
+    </div>
+  </section>
+</div>
+
+<div id="howModal" class="modal" aria-hidden="true" role="dialog">
+  <div class="modal-card">
+    <p class="title">How it works</p>
+    <ul class="sub">
+      <li>Read the Thailand scenario. Choose <b>one</b> monetary policy tool.</li>
+      <li>Clicking a policy will show you the "Economic Rationale". You must then <b>Confirm</b> your choice or <b>Re-think</b>.</li>
+      <li>Expansionary monetary policy: cut interest rates / increase money supply → boosts total demand in recession. (AD ↑ → GDP ↑ → jobs ↑ → risk: inflation) </li>
+      <li>Contractionary monetary policy: raise interest rates / reduce money supply → slows demand when inflation is high. (AD ↓ → prices cool → risk: unemployment) </li>
+      <li>Your choice affects GDP Growth, Inflation, Unemployment, External Balance, Baht Stability, and your <b>Credibility</b>.</li>
+      <li>Credibility starts at <b>50</b>. Your final score depends on the *quality* of your choices (how much credibility you gain or lose).</li>
+      <li>Random <b>Economic Shocks</b> can hit between rounds (tourism boom, oil spike…).</li>
+      <li>At the end you’ll get an examiner-style summary and you can download your results.</li>
+    </ul>
+    <div class="controls" style="margin-top:10px"><button class="primary" id="btnCloseHow">Got it</button></div>
+  </div>
+</div>
+
+<div id="shockModal" class="modal" aria-hidden="true" role="dialog">
+  <div class="modal-card">
+    <p class="title" id="shockTitle">⚡ Economic Shock!</p>
+    <p class="sub" id="shockBrief">An unexpected event has hit the economy.</p>
+    <div class="shock-deltas" id="shockDeltas"></div>
+    <div class="controls" style="margin-top:10px"><button class="primary" id="btnCloseShock">Continue</button></div>
+  </div>
+</div>
+
+<script>
+/* ---------- Helpers ---------- */
+const $=s=>document.querySelector(s);
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a};
+const fmtPct = x => (x>=0?"":"") + x.toFixed(1) + "%";
+
+/* ---------- State + save/load ---------- */
+const SAVE_KEY='monetarySimState_v1';
+
+// --- NEW: Variable to hold the choice being considered ---
+let consideredChoice = -1;
+
+const state={
+  player:"", klass:"", idx:0, order:[], score:0, streak:0, bestStreak:0,
+  approval:50, // credibility / confidence
+  gdp:2.0, inf:2.0, un:3.0, ext:0.0, baht:50,
+  answers:[], random:true,
+  history:[]
+};
+
+function saveState(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function loadState(){
+  try{
+    const saved = localStorage.getItem(SAVE_KEY);
+    if(saved){
+      Object.assign(state, JSON.parse(saved));
+      $('#landing').classList.add('hidden');
+      $('#dash').classList.remove('hidden');
+      $('#scene').classList.remove('hidden');
+      renderScenario();
+      renderDash();
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function clearState(){
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+}
+
+/* show delta labels on dashboard */
+function showDelta(selector, change, goodIsUp){
+  const parent=$(selector).parentElement;
+  if(!parent) return;
+  const val=parseFloat(change);
+  if(val===0) return;
+  const sign=val>0?'+':'';
+  const text = selector.includes('bahtVal') || selector.includes('approvalNum')
+    ? sign+Math.round(val)
+    : sign+val.toFixed(1);
+  const d=document.createElement('span');
+  const good = goodIsUp ? val>0 : val<0;
+  d.className='delta-indicator '+(good?'good':'bad');
+  d.textContent=text;
+  parent.appendChild(d);
+  setTimeout(()=>d.remove(),1500);
+}
+
+/* meters + dial */
+function setMeter(idFill,idVal,value,min,max,unitMode){
+  const pct=(clamp(value,min,max)-min)/(max-min)*100;
+  $(idFill).style.width=pct+'%';
+  if(unitMode==='pct'){
+    $(idVal).textContent=value.toFixed(1)+"%";
+  }else if(unitMode==='ext'){
+    $(idVal).textContent=value.toFixed(1)+"% GDP";
+  }else{
+    $(idVal).textContent=Math.round(value);
+  }
+}
+function setDial(val){
+  const dial=$('#dial'); const n=$('#approvalNum');
+  const pct=clamp(val,0,100);
+  dial.style.background=`conic-gradient(var(--baht) ${pct*3.6}deg, #111827 0)`;
+  n.textContent=pct.toFixed(0);
+}
+function renderDash(){
+  setMeter('#gdpFill','#gdpVal',state.gdp,-2,8,'pct');
+  setMeter('#infFill','#infVal',state.inf,0,12,'pct');
+  setMeter('#unFill','#unVal',state.un,0,20,'pct');
+  setMeter('#extFill','#extVal',state.ext,-6,6,'ext');
+  setMeter('#bahtFill','#bahtVal',state.baht,0,100,'raw');
+  setDial(state.approval);
+  $('#round').textContent=state.idx+1;
+  $('#score').textContent=state.score;
+  $('#streak').textContent=state.streak;
+  const prog=(state.idx/(state.order.length||1))*100;
+  $('#prog').style.width=prog+'%';
+}
+
+/* snapshot for graphs */
+function snapshot(){
+  return {gdp:state.gdp,inf:state.inf,un:state.un,ext:state.ext,baht:state.baht,approval:state.approval};
+}
+
+/* apply deltas from a policy or shock */
+function applyDeltas(d){
+  if(d.gdp) showDelta('#gdpVal', d.gdp, true);
+  if(d.inf) showDelta('#infVal', d.inf, false);
+  if(d.un)  showDelta('#unVal',  d.un,  false);
+  if(d.ext) showDelta('#extVal', d.ext, true);
+  if(d.baht)showDelta('#bahtVal',d.baht,true);
+
+  state.gdp+=d.gdp||0;
+  state.inf+=d.inf||0;
+  state.un +=d.un ||0;
+  state.ext+=d.ext||0;
+  state.baht+=d.baht||0;
+  state.gdp=clamp(state.gdp,-2,8);
+  state.inf=clamp(state.inf,0,15);
+  state.un =clamp(state.un ,0,25);
+  state.ext=clamp(state.ext,-10,10);
+  state.baht=clamp(state.baht,0,100);
+}
+
+/* ---------- Scenarios (Thailand-flavoured) ----------
+ Each choice:
+ - label = policy lever
+ - approval = credibility impact (+/-)
+ - bullets = explanation (IGCSE level language)
+ - delta = effect on gdp/inf/un/ext/baht
+*/
+const SCENARIOS=[
+/* 1 RECESSION: low demand, low inflation */
+{
+ id:'M1',
+ title:'Slow Growth, Rising Job Losses',
+ brief:'Thailand faces weak consumer spending after a tourism slump. GDP growth is only 1.0%. Unemployment is climbing. Inflation is very low at 1.0%. Exports are ok.',
+ goal:'Boost total demand and jobs without letting inflation explode.',
+ choices:[
+  {label:'Cut the Policy Interest Rate by 0.5%',
+   approval:+10,
+   bullets:[
+    'This is expansionary monetary policy.',
+    'Lower interest rates make borrowing cheaper for households and firms, so consumption and investment rise. (AD ↑)',
+    'Higher demand → output and jobs rise. Inflation may increase slightly as spending grows.'
+   ],
+   delta:{gdp:+0.8,un:-0.6,inf:+0.4,ext:-0.2,baht:-2}},
+  {label:'Inject Liquidity (increase money supply to banks)',
+   approval:+8,
+   bullets:[
+    'Also expansionary monetary policy.',
+    'More money supply means banks can lend more easily.',
+    'Firms can invest and households can spend, helping GDP growth and employment.'
+   ],
+   delta:{gdp:+0.6,un:-0.5,inf:+0.3,ext:-0.1,baht:-1}},
+  {label:'Raise Interest Rates by 1.0%',
+   approval:-20,
+   bullets:[
+    'This is contractionary monetary policy.',
+    'Borrowing becomes more expensive, total demand falls even more.',
+    'In a recession that is usually the wrong signal.'
+   ],
+   delta:{gdp:-0.6,un:+0.5,inf:-0.2,ext:+0.3,baht:+4}},
+  {label:'Do Nothing',
+   approval:-10,
+   bullets:[
+    'No response. Unemployment stays high.',
+    'Confidence in the Governor falls because you ignored rising job losses.'
+   ],
+   delta:{gdp:-0.2,un:+0.2,inf:+0.0,ext:+0.0,baht:-3}}
+ ]
+},
+
+/* 2 OVERHEATING: high inflation */
+{
+ id:'M2',
+ title:'Economy Running Hot',
+ brief:'Tourism is booming. GDP growth is 5.5%. Unemployment is 2.0%. But inflation just jumped to 9.0%. The baht is starting to look weak.',
+ goal:'Cool inflation and protect baht credibility without causing a deep crash.',
+ choices:[
+  {label:'Raise Interest Rates by 1.0%',
+   approval:+12,
+   bullets:[
+    'This is contractionary monetary policy.',
+    'Higher interest rates discourage borrowing and spending, so total demand falls (AD ↓).',
+    'Lower demand helps bring down inflation and supports baht stability.'
+   ],
+   delta:{gdp:-0.6,un:+0.4,inf:-1.2,ext:+0.4,baht:+6}},
+  {label:'Tighten Money Supply (tell banks to lend less)',
+   approval:+8,
+   bullets:[
+    'Also contractionary.',
+    'With less credit available, firms and households cut spending.',
+    'This reduces inflation pressure.'
+   ],
+   delta:{gdp:-0.4,un:+0.3,inf:-0.8,ext:+0.3,baht:+4}},
+  {label:'Cut Rates Further to “help business”',
+   approval:-25,
+   bullets:[
+    'This would be expansionary at exactly the wrong moment.',
+    'It risks even higher inflation and destroys credibility.'
+   ],
+   delta:{gdp:+0.4,un:-0.2,inf:+1.0,ext:-0.5,baht:-8}},
+  {label:'Do Nothing',
+   approval:-15,
+   bullets:[
+    'Markets think you are asleep.',
+    'Inflation could turn into a wage–price spiral.'
+   ],
+   delta:{gdp:+0.1,un:+0.0,inf:+0.8,ext:-0.3,baht:-4}}
+ ]
+},
+
+/* 3 CURRENT ACCOUNT WORRY / BAHT WEAK */
+{
+ id:'M3',
+ title:'Baht Under Pressure',
+ brief:'Import costs have jumped and investors are selling baht. External balance is -4% of GDP. Inflation is already 5%. People fear the baht will get even weaker.',
+ goal:'Support the baht and improve the external position.',
+ choices:[
+  {label:'Raise Interest Rates 0.5% to attract foreign capital',
+   approval:+10,
+   bullets:[
+    'Higher interest rates can attract foreign investors.',
+    'More demand for baht strengthens the currency.',
+    'A stronger baht can cheapen imports and help control imported inflation.'
+   ],
+   delta:{gdp:-0.3,un:+0.2,inf:-0.4,ext:+0.8,baht:+8}},
+  {label:'Use Reserves to Buy Baht (defend the currency)',
+   approval:+5,
+   bullets:[
+    'The central bank can sell foreign currency reserves to buy baht.',
+    'This can stabilise the baht in the short run.',
+    'But you spend reserves, so it is not infinite.'
+   ],
+   delta:{gdp:+0.0,un:+0.0,inf:-0.2,ext:+0.4,baht:+5}},
+  {label:'Cut Rates “to help growth”',
+   approval:-15,
+   bullets:[
+    'Lower rates usually weaken the currency even more.',
+    'That can worsen imported inflation and hurt credibility.'
+   ],
+   delta:{gdp:+0.3,un:-0.2,inf:+0.6,ext:-0.5,baht:-7}},
+  {label:'Do Nothing',
+   approval:-10,
+   bullets:[
+    'Markets hate uncertainty.',
+    'Baht may keep falling; imported goods get more expensive.'
+   ],
+   delta:{gdp:-0.1,un:+0.1,inf:+0.3,ext:-0.2,baht:-4}}
+ ]
+},
+
+/* 4 COST-PUSH SHOCK: oil spike, stagflation flavour */
+{
+ id:'M4',
+ title:'Global Oil Price Shock',
+ brief:'World oil prices triple. Thailand faces higher production costs. Inflation is 8%. GDP growth fell to 1.5%. Unemployment is 6%. This is stagflation.',
+ goal:'Choose what pain to accept.',
+ choices:[
+  {label:'Raise Rates to fight inflation',
+   approval:+5,
+   bullets:[
+    'Contractionary monetary policy can limit demand-pull inflation, but this is mostly a cost-push shock.',
+    'Higher rates may cause even higher unemployment.'
+   ],
+   delta:{gdp:-0.8,un:+0.8,inf:-0.9,ext:+0.4,baht:+3}},
+  {label:'Keep Rates Low to protect jobs',
+   approval:+2,
+   bullets:[
+    'Supports GDP and employment in the short term.',
+    'But inflation could stay high because firms pass on higher costs.'
+   ],
+   delta:{gdp:+0.3,un:-0.3,inf:+0.6,ext:-0.2,baht:-2}},
+  {label:'Massive Money Injection to “save everyone”',
+   approval:-20,
+   bullets:[
+    'Big liquidity boost when inflation is already high can pour fuel on the fire.',
+    'Credibility collapses.'
+   ],
+   delta:{gdp:+0.5,un:-0.4,inf:+1.2,ext:-0.6,baht:-8}},
+  {label:'Do Nothing',
+   approval:-10,
+   bullets:[
+    'You look weak while prices surge.',
+    'Public anger rises as living costs jump.'
+   ],
+   delta:{gdp:-0.2,un:+0.2,inf:+0.4,ext:+0.0,baht:-4}}
+ ]
+},
+
+/* 5 CONFIDENCE CRISIS / CREDIT FREEZE */
+{
+ id:'M5',
+ title:'Credit Freeze in the Banking System',
+ brief:'Commercial banks in Thailand have become nervous and are lending less. Investment spending by firms has dropped. GDP growth is falling.',
+ goal:'Unblock lending and rescue investment.',
+ choices:[
+  {label:'Provide Emergency Liquidity to Banks',
+   approval:+12,
+   bullets:[
+    'This is expansionary monetary policy via money supply.',
+    'More liquidity means banks feel safe to lend again.',
+    'Investment rises → total demand rises → GDP and jobs rise.'
+   ],
+   delta:{gdp:+0.9,un:-0.7,inf:+0.4,ext:-0.2,baht:-2}},
+  {label:'Cut Base Interest Rate by 1.0%',
+   approval:+8,
+   bullets:[
+    'Also expansionary.',
+    'Cheaper borrowing for firms and households encourages spending and investment.'
+   ],
+   delta:{gdp:+0.7,un:-0.5,inf:+0.3,ext:-0.1,baht:-2}},
+  {label:'Raise Rates “to look strong”',
+   approval:-20,
+   bullets:[
+    'That makes borrowing even harder.',
+    'It would deepen the credit freeze and damage growth.'
+   ],
+   delta:{gdp:-0.6,un:+0.6,inf:-0.2,ext:+0.3,baht:+4}},
+  {label:'Do Nothing',
+   approval:-10,
+   bullets:[
+    'Investment keeps collapsing.',
+    'People blame you for not protecting jobs.'
+   ],
+   delta:{gdp:-0.3,un:+0.3,inf:+0.0,ext:+0.0,baht:-3}}
+ ]
+},
+
+/* 6 “LOW INFLATION TRAP” */
+{
+ id:'M6',
+ title:'Dangerously Low Inflation',
+ brief:'Inflation is 0.3%, close to deflation. Consumers delay spending because they think prices will fall more next month. GDP growth is weak.',
+ goal:'Push demand up to avoid a deflation spiral.',
+ choices:[
+  {label:'Cut Rates Close to 0%',
+   approval:+10,
+   bullets:[
+    'Expansionary monetary policy.',
+    'Ultra-low rates encourage borrowing and discourage saving.',
+    'This should raise consumption, investment, total demand and GDP.'
+   ],
+   delta:{gdp:+0.8,un:-0.4,inf:+0.5,ext:-0.1,baht:-2}},
+  {label:'Quantitative Easing: create money to buy bonds',
+   approval:+8,
+   bullets:[
+    'Increasing money supply.',
+    'This injects cash into the economy, aiming to lift spending and stop deflation.'
+   ],
+   delta:{gdp:+0.6,un:-0.3,inf:+0.4,ext:-0.1,baht:-2}},
+  {label:'Raise Rates to “reward savers”',
+   approval:-25,
+   bullets:[
+    'That would pull even more money out of spending.',
+    'Demand would fall, risking full deflation.'
+   ],
+   delta:{gdp:-0.5,un:+0.4,inf:-0.4,ext:+0.2,baht:+3}},
+  {label:'Do Nothing',
+   approval:-10,
+   bullets:[
+    'If people expect lower prices tomorrow, they stop buying today.',
+    'That can push the economy deeper into slowdown.'
+   ],
+   delta:{gdp:-0.2,un:+0.2,inf:-0.2,ext:+0.0,baht:-3}}
+ ]
+}
+];
+
+/* ---------- Random SHOCKS between rounds ---------- */
+const SHOCKS=[
+ {name:"📉 Global Recession",
+  brief:"Exports to China and the US fall. AD from abroad drops.",
+  delta:{gdp:-1.0,inf:-0.5,un:+0.8,ext:-1.0,baht:-2}},
+ {name:"📈 Record Tourism Season",
+  brief:"Thailand gets a surprise tourism boom. Hotels are full.",
+  delta:{gdp:+0.8,inf:+0.6,un:-0.5,ext:+0.5,baht:+2}},
+ {name:"🌾 Severe Drought",
+  brief:"Bad harvest raises food prices (cost-push).",
+  delta:{gdp:-0.3,inf:+1.5,un:+0.3,ext:-0.2,baht:-1}},
+ {name:"🤖 Productivity Boost",
+  brief:"Thai firms adopt new automation, cutting costs.",
+  delta:{gdp:+0.5,inf:-0.3,un:-0.2,ext:+0.2,baht:+2}}
+];
+
+/* ---------- Core game flow ---------- */
+function startGame(isResume=false){
+  if(!isResume){
+    clearState();
+    state.player=$('#playerName').value.trim()||'Anonymous';
+    state.klass=$('#classCode').value.trim();
+    state.random=$('#random').checked;
+    state.idx=0; state.score=0; state.streak=0; state.bestStreak=0;
+    state.approval=50;
+    state.gdp=2.0; state.inf=2.0; state.un=3.0; state.ext=0.0; state.baht=50;
+    state.answers=[];
+    state.order=SCENARIOS.map((_,i)=>i);
+    if(state.random) shuffle(state.order);
+    state.history=[snapshot()];
+  }
+  $('#total').textContent=state.order.length;
+  $('#landing').classList.add('hidden');
+  $('#dash').classList.remove('hidden');
+  $('#scene').classList.remove('hidden');
+  if(!isResume) renderScenario();
+  renderDash();
+  if(!isResume) saveState();
+}
+function renderScenario(){
+  const s=SCENARIOS[state.order[state.idx]];
+  $('#scTitle').textContent=s.title;
+  $('#scBrief').textContent='Economic Briefing: '+s.brief;
+  $('#scGoal').innerHTML='<b>Your Mission:</b> '+s.goal+` — Current Credibility: ${state.approval.toFixed(0)}`;
+  const opt=$('#options'); opt.innerHTML='';
+  s.choices.forEach((c,ci)=>{
+    const b=document.createElement('button');
+    b.className='option'; b.type='button'; b.dataset.choice=ci;
+    b.innerHTML=`<div class="opt-tag">Policy Lever</div><div><b>${c.label}</b></div>`;
+    // --- CHANGED: Call consider() instead of pick() ---
+    b.onclick=()=>consider(ci);
+    opt.appendChild(b);
+  });
+  $('#fb').classList.add('hidden');
+  $('#btnNext').classList.add('hidden');
+  $('#btnReveal').classList.remove('hidden');
+  // --- NEW: Hide consider buttons ---
+  $('#btnConfirm').classList.add('hidden');
+  $('#btnRethink').classList.add('hidden');
+  renderDash();
+}
+
+// --- NEW: "Consider" function ---
+function consider(ci){
+  consideredChoice = ci; // Store the choice
+  $('#options').querySelectorAll('button').forEach((b,idx)=>{
+    if(idx !== ci) b.disabled = true; // Disable others
+    b.style.opacity = (idx === ci) ? 1 : 0.5; // Fade out others
+  });
+
+  const s = SCENARIOS[state.order[state.idx]];
+  const c = s.choices[ci];
+  
+  // Show feedback box with rationale ONLY
+  const box = $('#fb');
+  const lines = (c.bullets||[]).map(t=>`<li>${t}</li>`).join('');
+  box.innerHTML = `
+    <div class='title'>🧠 Considering: <b>${c.label}</b></div>
+    <div class="fb-section-title" style="margin-top:8px">Economic Rationale</div>
+    <ul style="margin:2px 0 4px 20px">${lines}</ul>`;
+  box.classList.remove('hidden');
+  
+  // Toggle buttons
+  $('#btnReveal').classList.add('hidden');
+  $('#btnNext').classList.add('hidden');
+  $('#btnConfirm').classList.remove('hidden');
+  $('#btnRethink').classList.remove('hidden');
+}
+
+// --- NEW: "Re-think" function ---
+function rethink(){
+  consideredChoice = -1;
+  $('#options').querySelectorAll('button').forEach(b=>{
+    b.disabled = false;
+    b.style.opacity = 1;
+  });
+  $('#fb').classList.add('hidden');
+  
+  // Toggle buttons
+  $('#btnReveal').classList.remove('hidden'); // Show original button
+  $('#btnNext').classList.add('hidden');
+  $('#btnConfirm').classList.add('hidden');
+  $('#btnRethink').classList.add('hidden');
+}
+
+/* choosing a policy */
+function pick(ci){
+  // --- NEW: Hide consider buttons ---
+  $('#btnConfirm').classList.add('hidden');
+  $('#btnRethink').classList.add('hidden');
+
+  $('#options').querySelectorAll('button').forEach(b=>{
+    b.disabled = true; // Keep options disabled after confirming
+    if(b.dataset.choice != ci) b.style.opacity = 0.5;
+  });
+  
+  const s=SCENARIOS[state.order[state.idx]];
+  const c=s.choices[ci];
+
+  /* apply macro deltas */
+  applyDeltas(c.delta||{});
+  /* approval (credibility) change */
+  const oldApproval=state.approval;
+  state.approval=clamp(state.approval + c.approval,0,100);
+  showDelta('#approvalNum', state.approval-oldApproval, true);
+
+  // --- ### CHANGED: SCORE LOGIC ### ---
+  const good = c.approval > 0; // Still useful for 'accuracy' stat
+  if(c.approval > 0){ // Positive choice
+    state.streak++;
+    state.bestStreak=Math.max(state.bestStreak,state.streak);
+    // Score is based on *how good* the choice was, plus streak
+    state.score += (c.approval * 10) + 25*(state.streak-1); 
+  } else { // Negative choice
+    state.streak = 0;
+    // Penalize score for bad choices
+    state.score += (c.approval * 10); 
+  }
+  state.score = Math.max(0, state.score); // Don't let score go below 0
+  // --- ### END OF SCORE LOGIC CHANGE ### ---
+
+
+  /* record round */
+  state.answers.push({
+    id:s.id,title:s.title,
+    choice:c.label,
+    good, // 'good' is still saved for accuracy %
+    approval_delta:c.approval,
+    deltas:c.delta,
+    bullets:c.bullets
+  });
+  state.history.push(snapshot());
+
+  showFeedback(c,s,good);
+  saveState();
+}
+
+/* feedback box */
+function showFeedback(c,s,good){
+  const box=$('#fb');
+  const icon=good?'✅':'⚠️';
+  const assessment = good
+    ? `This policy matched the mission and built confidence (+${c.approval}).`
+    : `This policy damaged credibility (${c.approval}). It did not meet the goal or caused dangerous side effects.`;
+  const lines=(c.bullets||[]).map(t=>`<li>${t}</li>`).join('');
+  const d=c.delta||{};
+  box.innerHTML = `
+    <div class='title' style='margin:0 0 6px 0'>${icon} Outcome</div>
+    <div class_sub>
+      <div class="fb-section-title">Your Goal</div>
+      <p style="margin:2px 0">${s.goal}</p>
+
+      <div class="fb-section-title">Your Policy</div>
+      <p style="margin:2px 0"><b>${c.label}</b></p>
+
+      <div class="fb-section-title">Economic Rationale</div>
+      <ul style="margin:2px 0 4px 20px">${lines}</ul>
+
+      <div class="fb-section-title">Assessment</div>
+      <p style="margin:2px 0">${assessment}</p>
+    </div>
+
+    <div class='small' style='margin-top:6px'>
+      <b>Credibility:</b> ${c.approval>=0?'+':''}${c.approval}
+      • <b>GDP:</b> ${fmtPct(d.gdp||0)}
+      • <b>Inflation:</b> ${fmtPct(d.inf||0)}
+      • <b>Unemp:</b> ${fmtPct(d.un||0)}
+      • <b>External:</b> ${(d.ext>=0?'+':'')}${(d.ext||0).toFixed(1)}% GDP
+      • <b>Baht Stability:</b> ${(d.baht>=0?'+':'')}${Math.round(d.baht||0)}
+    </div>`;
+  box.classList.remove('hidden');
+  $('#btnNext').classList.remove('hidden');
+  $('#btnReveal').classList.add('hidden');
+  renderDash();
+}
+
+/* reveal guidance (before choosing, or to study) */
+function reveal(){
+  const guidance = `
+    Expansionary monetary policy = lower interest rates / increase money supply.
+    This raises borrowing and spending, so total demand rises, GDP and jobs rise,
+    but inflation pressure can increase.
+
+    Contractionary monetary policy = raise interest rates / reduce money supply.
+    This cools borrowing and spending, so total demand falls, inflation slows,
+    but unemployment can rise.`;
+  const box=$('#fb');
+  box.innerHTML=`<div class='title'>📘 Policy Guidance</div><div class='sub' style="white-space:pre-line">${guidance}</div>`;
+  box.classList.remove('hidden');
+  $('#btnNext').classList.remove('hidden');
+  $('#btnReveal').classList.add('hidden');
+}
+
+/* shocks before next round */
+function nextScenario(){
+  if(Math.random()<0.33 && state.idx < state.order.length-1){
+    const shock = SHOCKS[Math.floor(Math.random()*SHOCKS.length)];
+    applyDeltas(shock.delta);
+    showShockModal(shock);
+    renderDash();
+    state.history.push(snapshot());
+    saveState();
+    return;
+  }
+  proceedToNextScenario();
+}
+function showShockModal(shock){
+  $('#shockTitle').textContent=shock.name;
+  $('#shockBrief').textContent=shock.brief;
+  const d=shock.delta;
+  const parts=[];
+  if(d.gdp) parts.push(`<span class="${d.gdp>0?'ok':'err'}">GDP: ${fmtPct(d.gdp)}</span>`);
+  if(d.inf) parts.push(`<span class="${d.inf>0?'err':'ok'}">Inflation: ${fmtPct(d.inf)}</span>`);
+  if(d.un)  parts.push(`<span class="${d.un>0?'err':'ok'}">Unemp: ${fmtPct(d.un)}</span>`);
+  if(d.ext) parts.push(`<span class="${d.ext>0?'ok':'err'}">External: ${(d.ext>=0?'+':'')}${d.ext.toFixed(1)}% GDP</span>`);
+  if(d.baht)parts.push(`<span class="${d.baht>0?'ok':'err'}">Baht: ${(d.baht>=0?'+':'')}${Math.round(d.baht)}</span>`);
+  $('#shockDeltas').innerHTML=parts.join('');
+  $('#shockModal').classList.add('show');
+}
+function proceedToNextScenario(){
+  state.idx++;
+  if(state.idx>=state.order.length){ endGame(); return; }
+  renderScenario();
+  renderDash();
+  saveState();
+}
+
+/* end game */
+function endGame(){
+  $('#dash').classList.remove('hidden');
+  $('#scene').classList.add('hidden');
+  $('#summary').classList.remove('hidden');
+
+  const correct = state.answers.filter(a=>a.good).length;
+  const acc = 100*correct/(state.answers.length||1);
+
+  $('#sumScore').textContent = state.score;
+  $('#sumAcc').textContent = acc.toFixed(1)+'%';
+  $('#sumStreak').textContent = state.bestStreak;
+  $('#sumApproval').textContent = state.approval.toFixed(0);
+
+  const band = state.approval>=80
+    ? '🏆 Trusted Guardian — You balanced inflation, growth, jobs and the baht.'
+    : state.approval>=50
+      ? '⚖️ Cautious Manager — Mixed outcomes but overall stable.'
+      : '💥 Credibility Crisis — Markets lost faith in your choices.';
+
+  $('#finalLine').textContent =
+    `${state.player}, you completed ${state.answers.length} scenarios as Governor of the Bank of Thailand. Final Credibility: ${state.approval.toFixed(0)}. ${band}`;
+
+  // --- ### CHANGED: DETAILED EXAMINER FEEDBACK ### ---
+  $('#outcomeList').innerHTML = state.answers.map(a => {
+    const rationale = (a.bullets||[]).map(b => `<li>${b}</li>`).join('');
+    const sign = a.approval_delta >= 0 ? '+' : '';
+    const color = a.good ? 'var(--ok)' : 'var(--bad)';
+    
+    return `<li class="outcome-item">
+      <b>${a.id}: ${a.title}</b>
+      <div style="margin-top:2px;">Your Choice: ${a.choice} <span style="font-weight:700; color:${color};"> (Credibility ${sign}${a.approval_delta})</span></div>
+      <div class="fb-section-title" style="margin-top:4px">Examiner's Rationale</div>
+      <ul>${rationale}</ul>
+    </li>`
+  }).join('');
+  // --- ### END OF FEEDBACK CHANGE ### ---
+
+  renderSummaryGraphs();
+  if($('#autoCSV').checked){ toCSV(); }
+  clearState();
+}
+
+/* tiny spark charts */
+function renderSummaryGraphs(){
+  const container=$('#summaryCharts');
+  container.innerHTML='';
+  const metrics=[
+    {key:'gdp', name:'GDP Growth', color:'var(--gdp)', min:-2,max:8,suffix:'%'},
+    {key:'inf', name:'Inflation', color:'var(--inf)', min:0,max:12,suffix:'%'},
+    {key:'un',  name:'Unemployment', color:'var(--unemp)', min:0,max:20,suffix:'%'},
+    {key:'ext', name:'External Balance', color:'var(--ext)', min:-6,max:6,suffix:'% GDP'},
+    {key:'baht',name:'Baht Stability', color:'var(--baht)', min:0,max:100,suffix:''}
+  ];
+  metrics.forEach(m=>{
+    const data=state.history.map(h=>h[m.key]);
+    const finalVal=data[data.length-1];
+    let finalText='';
+    if(m.suffix==='%') finalText=finalVal.toFixed(1)+m.suffix;
+    else if(m.suffix==='% GDP') finalText=finalVal.toFixed(1)+m.suffix;
+    else finalText=Math.round(finalVal);
+    const svg=createSparkline(data,m.min,m.max,m.color);
+    const wrap=document.createElement('div');
+    wrap.className='sparkline-wrap';
+    wrap.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="title">${m.name}</span>
+        <span class="value">${finalText}</span>
+      </div>
+      ${svg}
+    `;
+    container.appendChild(wrap);
+  });
+}
+function createSparkline(data,min,max,color){
+  const w=100,h=40,pad=2;
+  if(data.length<2) return '';
+  const rng=max-min;
+  const pts=data.map((d,i)=>{
+    const x=(i/(data.length-1))*w;
+    const y=h-((clamp(d,min,max)-min)/rng)*(h-pad*2)-pad;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' L ');
+  return `<svg class="sparkline-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/>
+  </svg>`;
+}
+
+/* CSV export */
+function toCSV(){
+  const correct = state.answers.filter(a=>a.good).length;
+  const acc = 100*correct/(state.answers.length||1);
+  const rows=[["player","class","score","accuracy","best_streak","final_credibility","id","title","choice","credibility_delta","gdp","inf","un","ext","baht","bullets"]];
+  state.answers.forEach(a=>{
+    rows.push([
+      state.player,
+      state.klass,
+      state.score,
+      acc.toFixed(1)+'%',
+      state.bestStreak,
+      state.approval.toFixed(0),
+      a.id,
+      a.title,
+      a.choice,
+      a.approval_delta,
+      (a.deltas.gdp||0),
+      (a.deltas.inf||0),
+      (a.deltas.un||0),
+      (a.deltas.ext||0),
+      (a.deltas.baht||0),
+      (a.bullets||[]).join(' | ')
+    ]);
+  });
+  const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`monetary_policy_sim_${(state.klass||'class')}_${(state.player||'player').replace(/\s+/g,'_')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* event bindings */
+$('#btnStart').addEventListener('click',()=>startGame(false));
+document.addEventListener('DOMContentLoaded',()=>{
+  if(localStorage.getItem(SAVE_KEY)){
+    $('#btnResume').classList.remove('hidden');
+  }
+});
+$('#btnResume').addEventListener('click',()=>{
+  if(loadState()){ startGame(true); }
+});
+$('#btnReveal').addEventListener('click',reveal);
+$('#btnNext').addEventListener('click',nextScenario);
+$('#btnReplay').addEventListener('click',()=>{ clearState(); location.reload(); });
+$('#btnCSV').addEventListener('click',toCSV);
+
+$('#btnHow').addEventListener('click',()=>$('#howModal').classList.add('show'));
+$('#btnCloseHow').addEventListener('click',()=>$('#howModal').classList.remove('show'));
+
+$('#btnCloseShock').addEventListener('click',()=>{
+  $('#shockModal').classList.remove('show');
+  proceedToNextScenario();
+});
+
+// --- NEW: Event listeners for consider/rethink ---
+$('#btnConfirm').addEventListener('click', () => {
+  if(consideredChoice !== -1) pick(consideredChoice);
+});
+$('#btnRethink').addEventListener('click', rethink);
+
+
+/* keyboard helpers */
+addEventListener('keydown',(e)=>{
+  if($('#scene').classList.contains('hidden')) return;
+  const k=(e.key||'').toLowerCase();
+  
+  // If we are in the "consider" phase
+  if (!$('#btnConfirm').classList.contains('hidden')) {
+    if (k === 'enter' || k === 'c') {
+      if(consideredChoice !== -1) pick(consideredChoice);
+    } else if (k === 'escape' || k === 'r') {
+      rethink();
+    }
+    return;
+  }
+
+  // If we are in the "choose" phase
+  if($('#fb').classList.contains('hidden')){
+    if(k==='1'||k==='2'||k==='3'||k==='4'){
+      const idx=Number(k)-1;
+      const s=SCENARIOS[state.order[state.idx]];
+      if(s && s.choices[idx]) consider(idx); // Changed from pick() to consider()
+    }
+  }
+  
+  // If we are in the "next" phase
+  if(k==='n' && !$('#fb').classList.contains('hidden') && !$('#btnNext').classList.contains('hidden')){
+    if(!$('#shockModal').classList.contains('show')) nextScenario();
+  }
+  
+  // If a shock modal is open
+  if(k==='enter' && $('#shockModal').classList.contains('show')){
+    $('#shockModal').classList.remove('show');
+    proceedToNextScenario();
+  }
+});
+</script>
+</body>
+</html>
